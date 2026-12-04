@@ -1,0 +1,18 @@
+{
+  "name": "dotcontext-template",
+  "private": true,
+  "type": "module",
+  "description": "A dotcontext template for the .context/ folder of PHP/Laravel and TypeScript repositories",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check:syntax": "node --check apply.mjs && node --check stacks/typescript/scripts/check-context-surfaces.mjs && node --check stacks/typescript/scripts/context-surfaces.mjs",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.2.4",
+    "@commitlint/config-conventional": "21.2.4"
+  }
+}

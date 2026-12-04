@@ -87,6 +87,13 @@ The template moves on; a project applied earlier does not follow on its own. Re-
 to see which files differ, and port the changes you want by hand: the project's files hold its own
 content, so `--force` would erase it.
 
+## Develop
+
+Changes go through pull requests; CI runs `syntax` (`npm run check:syntax`), `test` (`npm test`:
+`apply.mjs` on both stacks, with no placeholder left and the repository's own files kept) and
+`commitlint` (Conventional Commits on every commit of the pull request). Node.js 22 or later; the
+tests use `node:test` and need no install.
+
 ## Security
 
 Report a vulnerability privately; see [SECURITY.md](SECURITY.md).
