@@ -9,7 +9,7 @@
   },
   "scripts": {
     "check:syntax": "node --check apply.mjs && node --check stacks/typescript/scripts/check-context-surfaces.mjs && node --check stacks/typescript/scripts/context-surfaces.mjs",
-    "test": "node --test test/"
+    "test": "node --test \"test/**/*.test.mjs\""
   },
   "devDependencies": {
     "@commitlint/cli": "21.2.4",
