@@ -87,6 +87,10 @@ The template moves on; a project applied earlier does not follow on its own. Re-
 to see which files differ, and port the changes you want by hand: the project's files hold its own
 content, so `--force` would erase it.
 
+## Security
+
+Report a vulnerability privately; see [SECURITY.md](SECURITY.md).
+
 ## License
 
 [MIT](LICENSE)
