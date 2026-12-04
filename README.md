@@ -16,7 +16,7 @@ shape on day one; what is specific to the project is left as marked gaps to fill
 | --- | --- |
 | `docs/` | The guides. `README.md` is the index and the single source of the agent surfaces; `development-conventions.md` is the normative file (quality gate, layer rules, doc comments, readability, commits, branches, language); `adr/` holds the decision records, a template and ADR 0001 (layered architecture) |
 | `agents/` | Playbooks: code reviewer, test writer, architect; devops and database specialists as options |
-| `skills/` | Procedures: code review, commit message, test generation |
+| `skills/` | Procedures: code review, commit message, test generation, context refresh |
 | `stacks/php-laravel/` | The Artisan commands `context:export` / `context:check` and their Pest tests |
 | `stacks/typescript/` | `scripts/check-context-surfaces.mjs` (`export:context` / `check:context`) and its Vitest tests |
 | `stacks/common/gitignore` | The block that keeps dotcontext's local state out of git |
@@ -77,6 +77,9 @@ Then:
   whose verification is stated as results.
 - **Decision records next to the context** in `.context/docs/adr/`.
 - **A new context file starts from dotcontext**, then is edited by hand.
+- **Process as well as code.** The issue comes first, stacked pull requests are drafts until their
+  base merges, heavy commands run one at a time, delegated agents report results and never merge,
+  and documentation moves in the same pull request as the code.
 
 ## Keep a project in step
 
