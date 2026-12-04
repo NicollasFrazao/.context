@@ -1,0 +1,8 @@
+# dotcontext local state, written when the MCP runs in this folder.
+config.json
+config/
+plans/
+cache/
+runtime/
+**/archive/
+node_modules/
