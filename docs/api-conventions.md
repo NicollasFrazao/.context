@@ -19,11 +19,14 @@ description. Reviewers reject a route that breaks a rule without one.
 ## Resources and URLs
 
 - A URL names a **resource**, never an action. Collections are plural nouns in kebab-case:
-  `/v1/messages`, `/v1/webhook-endpoints`, `/v1/webhook-deliveries`.
+  `/v1/messages`, `/v1/message-batches`, `/v1/webhooks`. A path segment that is only a folder
+  (`/v1/webhooks/endpoints`, where `GET /v1/webhooks` would have nothing to return) is not allowed:
+  name the resource itself.
 - An item is addressed by its id under its collection: `/v1/messages/{id}`. Ids are opaque strings;
   clients must not parse them.
-- Nest one level, and only for ownership: `/v1/webhook-endpoints/{id}/deliveries`. Deeper paths are
-  flattened into a filter (`/v1/webhook-deliveries?endpointId=…`).
+- Nest only for ownership, at most two levels below a top collection:
+  `/v1/webhooks/{id}/deliveries/{delivery_id}/attempts`. A relation that is not ownership is a
+  filter (`/v1/messages?batch_id=…`), not a path.
 - A singleton that belongs to the caller has a singular name: `/v1/me`, `/v1/account`.
 - The tenant comes from the credential, never from the URL. A resource of another tenant answers
   **404**, exactly like one that does not exist.
@@ -40,9 +43,9 @@ An operation that is not plain CRUD is modelled, in this order of preference:
 1. **A field it changes**, with `PATCH`: archiving a template is
    `PATCH /v1/templates/{id}` with `{ "status": "archived" }`.
 2. **A resource it creates**, with `POST` to a noun collection: retrying a delivery is
-   `POST /v1/webhook-deliveries/{id}/attempts`; capturing a reservation is
+   `POST /v1/webhooks/{id}/deliveries/{delivery_id}/attempts`; capturing a reservation is
    `POST /v1/reservations/{id}/captures`; rotating a secret is
-   `POST /v1/webhook-endpoints/{id}/secret-rotations`.
+   `POST /v1/webhooks/{id}/secret-rotations`.
 3. **A computation that stores nothing**, with `POST` to a noun that names its result, answering
    200: `POST /v1/templates/{id}/previews`.
 
@@ -94,7 +97,7 @@ Every error is a **problem details** document (RFC 9457), `Content-Type: applica
   "detail": "The account has 120 credits available and the message costs 150.",
   "instance": "/v1/messages",
   "code": "insufficient_funds",
-  "requestId": "01J…",
+  "request_id": "01J…",
   "errors": [
     { "pointer": "/items/3/recipient", "detail": "Not a valid E.164 number." }
   ]
@@ -107,36 +110,58 @@ Every error is a **problem details** document (RFC 9457), `Content-Type: applica
 - Validation failures list every invalid field in `errors`, each with a JSON Pointer (RFC 6901) into
   the request body, or a `parameter` name for the query string and headers.
 - No stack trace, SQL or internal identifier ever reaches a response. A `500` carries only the
-  `requestId`.
+  `request_id`.
 
 ## Representations
 
-<!-- stack:typescript -->
-- JSON, with property names in **camelCase**.
-<!-- /stack -->
-<!-- stack:php-laravel -->
-- JSON, with property names in **snake_case** (the Laravel API resource convention).
-<!-- /stack -->
+- JSON, with every property name in **snake_case**, in every repository and every stack (see
+  [Case](#case)).
 - Timestamps in RFC 3339, in UTC, with a `Z` (`2026-12-05T21:43:07Z`); dates without time as
   `YYYY-MM-DD`.
 - Money in integer minor units with an ISO 4217 currency, never a float:
   `{ "amount": 1250, "currency": "BRL" }`.
-- Enumerations are lowercase strings. Clients must accept values they do not know yet.
+- Enumerations are lowercase strings, snake_case when they have more than one word (`policy_block`).
+  Clients must accept values they do not know yet.
 - A single resource is returned bare, with no envelope. A collection is
-  `{ "data": [ … ], "nextCursor": "…" }`.
+  `{ "data": [ … ], "next_cursor": "…" }`.
 - An absent optional value is `null` in responses, not a missing property.
 - Requests are strict: an unknown property is a `422`, so a typo never passes silently.
+
+## Case
+
+One rule per place, the same in every repository:
+
+| Where | Case | Example |
+| --- | --- | --- |
+| Path segments | kebab-case, plural nouns | `/v1/message-batches`, `/v1/webhooks/{id}/secret-rotations` |
+| Path parameters | snake_case | `{delivery_id}` |
+| Query parameters | snake_case, named after the field they filter | `?batch_id=…&created_from=…` |
+| JSON properties, in requests, responses and webhook bodies | snake_case | `created_at`, `next_cursor`, `webhook_ids` |
+| Enumeration values and error `code` | lowercase snake_case | `delivered`, `policy_block`, `insufficient_funds` |
+| Event types | `<resource>.<status>`, each part snake_case | `message.delivered`, `message.inbound` |
+| Problem `type` URIs | kebab-case, as any URL | `/problems/insufficient-funds` |
+| Headers | Hyphenated-Title-Case | `Idempotency-Key`, `X-Webhook-Signature` |
+
+<!-- stack:typescript -->
+TypeScript code keeps its own case (`camelCase` values, `PascalCase` types). The HTTP layer maps
+names at the edge: the request and response schemas are written in snake_case and `src/http/`
+converts them, so no snake_case name reaches the domain and no camelCase name reaches a client.
+<!-- /stack -->
+<!-- stack:php-laravel -->
+API resources write their arrays in snake_case, the Laravel convention, and form requests read
+snake_case fields.
+<!-- /stack -->
 
 ## Collections
 
 - **Cursor pagination**: `?limit=` (default 50, maximum 200) and `?cursor=`. The cursor is opaque. The
-  next page is in `nextCursor` and in a `Link: <…>; rel="next"` header; the last page has
-  `nextCursor: null`.
+  next page is in `next_cursor` and in a `Link: <…>; rel="next"` header; the last page has
+  `next_cursor: null`.
 - The order is stable and documented, with the id as the tie-breaker. No total count by default:
   counting a large table on every page does not scale.
 - Filters are query parameters named after the field (`?status=failed&channel=sms`); ranges use
-  `From` and `To` suffixes (`?createdFrom=…&createdTo=…`). Sorting is `?sort=createdAt` or
-  `?sort=-createdAt`.
+  `_from` and `_to` suffixes (`?created_from=…&created_to=…`). Sorting is `?sort=created_at` or
+  `?sort=-created_at`.
 
 ## Idempotency
 
@@ -179,7 +204,7 @@ Every error is a **problem details** document (RFC 9457), `Content-Type: applica
 Every repository that sends webhooks uses the same request shape, so one receiver works for all of
 them:
 
-- the body is `{ "id", "event", "createdAt", "data" }`;
+- the body is `{ "id", "event", "created_at", "data" }`;
 - the headers are `X-Webhook-Id` (the same on every attempt, for deduplication), `X-Webhook-Event`,
   `X-Webhook-Attempt` and `X-Webhook-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`;
 - during a secret rotation the signature carries one `v1` entry per secret, and a receiver accepts
@@ -189,7 +214,7 @@ them:
 ## Tracing
 
 - Every response carries `X-Request-Id`, taken from the request when the caller sent a valid one,
-  generated otherwise. Problem details repeat it as `requestId`.
+  generated otherwise. Problem details repeat it as `request_id`.
 - W3C `traceparent` is propagated when the service traces.
 
 ## Evolution
