@@ -14,7 +14,7 @@ shape on day one; what is specific to the project is left as marked gaps to fill
 
 | Path | What it holds |
 | --- | --- |
-| `docs/` | The guides. `README.md` is the index and the single source of the agent surfaces; `development-conventions.md` is the normative file (quality gate, layer rules, doc comments, readability, commits, branches, language); `adr/` holds the decision records, a template and ADR 0001 (layered architecture) |
+| `docs/` | The guides. `README.md` is the index and the single source of the agent surfaces; `development-conventions.md` is the normative file (quality gate, layer rules, doc comments, readability, commits, branches, language); `api-conventions.md`, optional, is the normative REST standard for repositories with an HTTP API; `adr/` holds the decision records, a template and ADR 0001 (layered architecture) |
 | `agents/` | Playbooks: code reviewer, test writer, architect; devops and database specialists as options |
 | `skills/` | Procedures: code review, commit message, test generation, context refresh |
 | `stacks/php-laravel/` | The Artisan commands `context:export` / `context:check` and their Pest tests |
@@ -40,7 +40,7 @@ node /tmp/context-template/apply.mjs --stack typescript --project "My Service" p
 | `--project` | (required) | The project's name, used in the index and the records |
 | `--branch` | `master` | The default branch the conventions name |
 | `--gate` | `composer gate` / `npm run gate` | The command that runs every CI check locally |
-| `--with` | none | Optional files: `data-flow`, `devops-specialist`, `database-specialist` |
+| `--with` | none | Optional files: `api-conventions` (every repository with an HTTP API), `data-flow`, `devops-specialist`, `database-specialist` |
 | `--force` | off | Overwrite files that exist; without it they are kept and reported |
 | `--dry-run` | off | Report what would be written |
 

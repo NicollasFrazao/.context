@@ -13,7 +13,7 @@ const STACK_FILES = {
   'php-laravel': ['app/Console/Context/ContextSurfaces.php', 'tests/Support/ScratchRepository.php'],
   typescript: ['scripts/check-context-surfaces.mjs', 'scripts/context-surfaces.mjs'],
 };
-const OPTIONAL_FILES = ['.context/docs/data-flow.md', '.context/agents/devops-specialist.md', '.context/agents/database-specialist.md'];
+const OPTIONAL_FILES = ['.context/docs/api-conventions.md', '.context/docs/data-flow.md', '.context/agents/devops-specialist.md', '.context/agents/database-specialist.md'];
 
 const scratch = [];
 
@@ -124,7 +124,7 @@ for (const stack of Object.keys(STACK_FILES)) {
 describe('apply options', () => {
   it('adds the optional files named by --with', () => {
     const repository = emptyRepository();
-    const result = apply('--stack', 'typescript', '--project', 'Demo', '--with', 'data-flow,devops-specialist,database-specialist', repository);
+    const result = apply('--stack', 'typescript', '--project', 'Demo', '--with', 'api-conventions,data-flow,devops-specialist,database-specialist', repository);
 
     assert.equal(result.status, 0, result.output);
 

@@ -8,7 +8,7 @@
  * Options:
  *   --branch <name>   default branch named in the conventions (default: master)
  *   --gate <command>  the quality gate command (default: composer gate | npm run gate)
- *   --with <list>     optional files, comma-separated: data-flow, devops-specialist, database-specialist
+ *   --with <list>     optional files, comma-separated: api-conventions, data-flow, devops-specialist, database-specialist
  *   --force           overwrite files that already exist (default: keep them and report them)
  *   --dry-run         print what would be written, write nothing
  */
@@ -35,6 +35,7 @@ const STACKS = {
 };
 
 const OPTIONAL_FILES = {
+  'api-conventions': 'docs/api-conventions.md',
   'data-flow': 'docs/data-flow.md',
   'devops-specialist': 'agents/devops-specialist.md',
   'database-specialist': 'agents/database-specialist.md',
@@ -66,7 +67,7 @@ function parseArguments(argv) {
 
 /** Stops with a message and the usage line. */
 function fail(message) {
-  console.error(`${message}\n\nUsage: node apply.mjs --stack <${Object.keys(STACKS).join('|')}> --project "<Name>" [--branch master] [--gate "<command>"] [--with data-flow,devops-specialist,database-specialist] [--force] [--dry-run] <repository>`);
+  console.error(`${message}\n\nUsage: node apply.mjs --stack <${Object.keys(STACKS).join('|')}> --project "<Name>" [--branch master] [--gate "<command>"] [--with api-conventions,data-flow,devops-specialist,database-specialist] [--force] [--dry-run] <repository>`);
   process.exit(1);
 }
 
