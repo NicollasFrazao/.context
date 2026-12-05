@@ -18,7 +18,9 @@ Two more readings, each with the moment it applies:
 - **before naming anything in the domain** — [`glossary.md`](/.context/docs/glossary.md): the
   word to use for each concept, and the ones to avoid.
 
-<!-- fill: add a reading only when it has a moment it applies ("before touching the ledger"). -->
+<!-- fill: add a reading only when it has a moment it applies ("before touching the ledger"). A
+repository with an HTTP API adds: **before adding or changing a route** —
+[`api-conventions.md`](/.context/docs/api-conventions.md), normative. -->
 
 > **This file is the source of the agent surfaces.** `AGENTS.md`, `.claude/CLAUDE.md` and
 > `.github/copilot-instructions.md` are byte-for-byte copies of `.context/docs/README.md`, written by
