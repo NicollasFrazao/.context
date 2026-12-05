@@ -27,6 +27,9 @@ description. Reviewers reject a route that breaks a rule without one.
 - A singleton that belongs to the caller has a singular name: `/v1/me`, `/v1/account`.
 - The tenant comes from the credential, never from the URL. A resource of another tenant answers
   **404**, exactly like one that does not exist.
+- No personal data (an e-mail address, a phone number, a document number) in a path or a query
+  string: URLs end up in access logs, proxies and browser history. Address the record by its id, and
+  send personal data in the body.
 - Every public route is under a major version prefix, `/v1`. Operational routes (`/health/live`,
   `/health/ready`, `/metrics`) are outside it and outside the public contract.
 
@@ -61,6 +64,7 @@ Errors use the narrowest code that fits:
 | --- | --- |
 | `400` | The request cannot be read: invalid JSON, a malformed header or query string, a required `Idempotency-Key` missing |
 | `401` | No credential or an invalid one; with `WWW-Authenticate` |
+| `402` | The account lacks the balance or credit the operation costs |
 | `403` | A valid credential without permission for this operation |
 | `404` | The resource does not exist **or belongs to another tenant** |
 | `405` | The method is not supported here; with `Allow` |
