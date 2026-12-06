@@ -41,10 +41,11 @@ description. Reviewers reject a route that breaks a rule without one.
 An operation that is not plain CRUD is modelled, in this order of preference:
 
 1. **A field it changes**, with `PATCH`: archiving a template is
-   `PATCH /v1/templates/{id}` with `{ "status": "archived" }`.
+   `PATCH /v1/templates/{id}` with `{ "status": "archived" }`; capturing a reservation is
+   `PATCH /v1/reservations/{id}` with `{ "status": "captured", "captured_amount": 150 }`.
 2. **A resource it creates**, with `POST` to a noun collection: retrying a delivery is
-   `POST /v1/webhooks/{id}/deliveries/{delivery_id}/attempts`; capturing a reservation is
-   `POST /v1/reservations/{id}/captures`; rotating a secret is
+   `POST /v1/webhooks/{id}/deliveries/{delivery_id}/attempts`; refunding a payment is
+   `POST /v1/payments/{id}/refunds`; rotating a secret is
    `POST /v1/webhooks/{id}/secret-rotations`.
 3. **A computation that stores nothing**, with `POST` to a noun that names its result, answering
    200: `POST /v1/templates/{id}/previews`.
@@ -165,7 +166,8 @@ snake_case fields.
 
 ## Idempotency
 
-- Every `POST` that creates something or moves money accepts an `Idempotency-Key` header (the IETF
+- Every `POST` that creates something, and every `POST` or `PATCH` that moves money, accepts an
+  `Idempotency-Key` header (the IETF
   httpapi draft). Where a duplicate is costly (a charge, a message sent), the key is **required**.
 - The same key and the same body replay the first response, status and body included.
 - The same key with another body is `422`. A request still in flight under the same key is `409` with
