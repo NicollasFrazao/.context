@@ -14,7 +14,7 @@ shape on day one; what is specific to the project is left as marked gaps to fill
 
 | Path | What it holds |
 | --- | --- |
-| `docs/` | The guides. `README.md` is the index and the single source of the agent surfaces; `development-conventions.md` is the normative file (quality gate, layer rules, doc comments, readability, commits, branches, language); `api-conventions.md`, optional, is the normative REST standard for repositories with an HTTP API; `adr/` holds the decision records, a template and ADR 0001 (layered architecture) |
+| `docs/` | The guides. `README.md` is the index and the single source of the agent surfaces; `development-conventions.md` is the normative file (quality gate, layer rules, doc comments, public API docs for published packages, readability, commits, branches, language); `api-conventions.md`, optional, is the normative REST standard for repositories with an HTTP API; `adr/` holds the decision records, a template and ADR 0001 (layered architecture) |
 | `agents/` | Playbooks: code reviewer, test writer, architect; devops and database specialists as options |
 | `skills/` | Procedures: code review, commit message, test generation, context refresh |
 | `stacks/php-laravel/` | The Artisan commands `context:export` / `context:check` and their Pest tests |
@@ -68,8 +68,9 @@ Then:
 - **One source for the agents.** `.context/docs/README.md` is the index; the surfaces are byte-for-byte
   copies checked in CI; the rules live one hop away in `development-conventions.md`.
 - **Rules as commands, enforced by tools.** Cognitive complexity ≤ 15, nesting ≤ 3, ≤ 4 parameters,
-  no magic numbers, no unused code, a doc comment on every public symbol, `TODO(#N)` only — each
-  line names the linter rule that fails the build.
+  no magic numbers, no unused code, a doc comment on every public symbol whose summary is a sentence
+  that says more than the name, `TODO(#N)` only — each line names the linter rule that fails the
+  build.
 - **A local gate equal to CI.** One CI job per check, every one required by the branch ruleset.
 - **Layers checked in CI.** The domain imports nothing; use cases import only the domain (Deptrac or
   dependency-cruiser).
