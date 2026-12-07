@@ -1,7 +1,7 @@
 ---
 type: doc
 name: development-conventions
-description: Normative conventions — quality gate, layer rules, doc comments, readability, commits, branches, PRs, language
+description: Normative conventions — quality gate, layer rules, doc comments, public API docs, readability, commits, branches, PRs, language
 category: workflow
 generated: {{DATE}}
 status: unfilled
@@ -29,7 +29,7 @@ It runs, one after the other, exactly the CI jobs:
 | CI job | Command | Catches |
 | --- | --- | --- |
 | `pint` | `composer lint:pint` | formatting (Laravel preset + strict types, strict comparison) |
-| `phpcs` | `composer lint:phpcs` | missing or malformed doc comments, nesting, multi-line conditions, commented-out code, a `TODO` without an issue number |
+| `phpcs` | `composer lint:phpcs` | missing or malformed doc comments, a summary that is not a sentence, nesting, multi-line conditions, commented-out code, a `TODO` without an issue number |
 | `phpstan` | `composer analyse:phpstan` | Larastan at `max` + strict rules, cognitive complexity, dead code |
 | `phpmd` | `composer analyse:phpmd` | unused code, size and complexity limits, more than 4 parameters |
 | `magic-numbers` | `composer analyse:magic-numbers` | numeric literals in `app/` and `routes/` |
@@ -115,35 +115,101 @@ section when the repository has none. -->
 
 ## Doc comments
 
+A doc comment is written for the caller, who reads it in the editor without opening the file. It
+says what the symbol does for them and what can go wrong; the code already says how.
+
 <!-- stack:php-laravel -->
 Enforced by PHP_CodeSniffer (`phpcs.xml.dist`: PEAR class and function comment sniffs, Generic doc
-comment, Slevomat doc comment spacing) and PHPStan.
+comment, the Slevomat commenting sniffs and the local sniffs in `phpcs/`) and PHPStan.
 
-- **Every class, interface, trait and enum, and every public method, has a doc comment** whose
-  first line is one summary sentence saying what it does for the caller. Properties and constants
-  that carry a doc comment start with a summary too.
+- **Every class, interface, trait and enum, and every public method, has a doc comment.**
+  Constructors are exempt; document their parameters with `@param` when the type does not say
+  enough. Properties and constants that carry a doc comment follow the same summary rules.
+- **The summary is one complete sentence**: a capital first letter
+  (`Generic.Commenting.DocComment.ShortNotCapital`) and a full stop at the end (local sniff
+  `Commenting.SummarySentence`). A method's summary starts with a verb in the third person
+  ("Reserves the amount…", "Returns…"); a type's or a constant's is a noun phrase ("A reservation
+  that…"). It does not repeat the name: `/** The user id. */` on `$userId` says nothing.
 - `@param` and `@return` only when they add something the type does not say (units, ranges, what
   `null` means, array shapes and generics Larastan needs). When present, `@param` has a description.
-- `@throws` for every exception a caller must handle, with "when ...": `@throws SourceMissing when
-  the index does not exist.`
+- **`@throws` for every exception the application defines that the method throws or lets escape**,
+  with "when ...": `@throws SourceMissing when the index does not exist.` PHPStan treats them as
+  checked exceptions (`exceptions.checkedExceptionRegexes: ['#^App\\#']`,
+  `missingCheckedExceptionInThrows`, `tooWideThrowType`), so a missing or too wide `@throws` fails
+  the gate.
 - Tag groups, separated by one blank line, in this order: generics (`@template`, `@extends`,
-  `@implements`, `@use`), then `@var` / `@param` / `@return`, then `@throws`, then `@see` /
-  `@example`. One blank line after the summary.
+  `@implements`, `@use`), then `@property` / `@method`, then `@var` / `@param` / `@return`, then
+  `@throws`, then `@see` / `@example` / `@deprecated`. One blank line after the summary. No
+  `@author`, `@package`, `@category`, `@version`, `@copyright` or `@license`
+  (`SlevomatCodingStandard.Commenting.ForbiddenAnnotations`): git and the LICENSE file say it.
 <!-- /stack -->
 <!-- stack:typescript -->
-Enforced by `eslint-plugin-jsdoc` (TSDoc).
+Enforced by `eslint-plugin-jsdoc` in TypeScript mode and the local rules in `eslint-rules/`.
 
-- **Every exported symbol has a doc comment**: classes, functions, interfaces, type aliases and
-  exported constants. One summary sentence saying what it does for the caller; `@remarks` for the why.
-- `@param` and `@returns` only when they add something the type does not say. When a function
-  documents one parameter it documents all of them.
-- `@throws {@link ErrorClass} when ...` for every error a caller must handle.
-- Tag order: `@remarks`, `@typeParam`, `@param`, `@returns`, `@throws`, `@example`, `@see`. Exactly
-  one blank line between kinds, one after the summary.
+- **Every exported symbol has a doc comment**: classes, functions, public methods of exported
+  classes, interfaces, type aliases and exported constants (`jsdoc/require-jsdoc`, without its
+  fixer: an empty stub would pass).
+- **The summary is one complete sentence**: a capital first letter and a full stop at the end
+  (`jsdoc/require-description`, `jsdoc/require-description-complete-sentence`). A function's or a
+  method's summary starts with a verb in the third person ("Reserves the amount…", "Returns…"); a
+  type's or a constant's is a noun phrase ("A reservation that…"). It does not repeat the name
+  (`jsdoc/informative-docs`): `/** The user id. */` on `userId` fails. The why goes in `@remarks`.
+- `@param` and `@returns` only when they add something the type does not say. When present, they
+  have a description, written as a sentence too (`@param amount - Minor units, always positive.`),
+  and a function that documents one parameter documents all of them (`jsdoc/check-param-names`).
+- `@throws {@link ErrorClass} when ...` for every error a caller must handle. A function with a
+  `throw` statement and no `@throws` fails the lint (`jsdoc/require-throws`).
+- An implementation of a port method may use `{@inheritDoc Port.method}` instead of repeating it.
+- Tag order: `@remarks`, `@typeParam`, `@param`, `@returns`, `@throws`, `@example`, `@see`,
+  `@deprecated`. No blank line between tags of the same kind, exactly one between kinds, one after
+  the summary (`jsdoc/sort-tags`, `local/jsdoc-tag-spacing`).
 <!-- /stack -->
-- Comments explain **why**, not what. No commented-out code.
-- **`TODO` and `FIXME` name their issue**: `TODO(#12): ...`. Deferred work without an issue is
-  invisible to planning; larger gaps go to [tech-debt.md](tech-debt.md) with their number.
+- Private and protected code needs no doc comment. When it carries a comment, the comment says why.
+- Comments explain **why**, not what. No commented-out code
+<!-- stack:php-laravel -->
+  (`Squiz.PHP.CommentedOutCode`).
+<!-- /stack -->
+<!-- stack:typescript -->
+  (`sonarjs/no-commented-code`).
+<!-- /stack -->
+- **`TODO` and `FIXME` name their issue**: `TODO(#12): ...`
+<!-- stack:php-laravel -->
+  (local sniff `Commenting.TodoWithIssue`).
+<!-- /stack -->
+<!-- stack:typescript -->
+  (`local/todo-with-issue`; `sonarjs/todo-tag` and `sonarjs/fixme-tag` are off, since they reject
+  the comment even with its issue).
+<!-- /stack -->
+  Deferred work without an issue is invisible to planning; larger gaps go to
+  [tech-debt.md](tech-debt.md) with their number.
+
+## Public API of a published package
+
+<!-- fill: delete this section when the repository does not publish a package. A service's public
+contract is its HTTP API, documented by OpenAPI (api-conventions.md). -->
+
+Whoever installs the package reads these comments in the editor and in the generated reference, and
+cannot read the source. On top of the doc comment rules:
+
+- **Every symbol exported from the package entry point has an `@example`** with code a consumer can
+  paste, imports included.
+- **`@deprecated` names the replacement and the version that removes it**: `@deprecated Use
+  {@link createLogger} instead; removed in 2.0.0.` A deprecated symbol keeps working until that major
+  version.
+- **`@internal` marks what is exported only for technical reasons** (another module of the package
+  needs it). The generated reference leaves it out, and no consumer may rely on it.
+- **Every `{@link}` resolves.** A rename that breaks one fails the build, not the reader.
+
+<!-- stack:typescript -->
+Enforced by `npm run check:docs`, a CI job of its own: TypeDoc with `treatWarningsAsErrors`,
+`excludeInternal` and the `invalidLink`, `notExported` and `notDocumented` validations, followed by
+a script that reads TypeDoc's JSON output and fails on an exported function, class or constant
+without `@example`.
+<!-- /stack -->
+<!-- stack:php-laravel -->
+<!-- fill: the tool that renders the reference and checks its links (phpDocumentor), and the script
+that fails on a public symbol without `@example`. -->
+<!-- /stack -->
 
 ## Readability rules
 

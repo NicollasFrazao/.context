@@ -37,8 +37,11 @@ scaffoldVersion: "2.0.0"
    domain objects.
 3. **Mutable value objects.** A value object that can change after it is built, or a "with" method
    that changes the original.
-4. **Doc comments that repeat the signature.** The summary says what the code does for the caller;
-   parameter and return tags only add what the type does not say.
+4. **Doc comments that repeat the signature.** The summary says what the code does for the caller,
+   starting with a verb in the third person, and does not restate the name; parameter and return
+   tags only add what the type does not say. The lint catches a summary made only of the name's
+   words, not one that paraphrases it. In a published package, an export without `@example` or a
+   `@deprecated` without its replacement.
 5. **An edited migration.** Once merged, a migration is never edited; a change is a new file.
 
 <!-- fill: the bugs this domain invites (a missing tenant filter, money as a float, a retry that
